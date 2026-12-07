@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cinema Seat Booking Matrix</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #1a1a2e;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .screen {
+      background-color: #e94560;
+      height: 12px;
+      width: 320px;
+      margin: 20px 0 30px;
+      border-radius: 50%;
+      box-shadow: 0 8px 20px rgba(233, 69, 96, 0.7);
+      text-align: center;
+      font-size: 12px;
+      line-height: 30px;
+      color: #aaa;
+    }
+
+    .legend {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 20px;
+      background: #16213e;
+      padding: 10px 20px;
+      border-radius: 8px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+    }
+
+    .seat-sample {
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+    }
+
+    /* Seat Matrix Styles */
+    #seat-matrix {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 25px;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .row-label {
+      width: 25px;
+      font-weight: bold;
+      color: #888;
+    }
+
+    .seat {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px 6px 2px 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      cursor: pointer;
+      transition: transform 0.15s, background-color 0.2s;
+      user-select: none;
+    }
+
+    .seat:hover:not(.occupied) {
+      transform: scale(1.1);
+    }
+
+    /* Price Tiers & States */
+    .regular { background-color: #3a86ff; }   /* ₹150 */
+    .premium { background-color: #8338ec; }   /* ₹250 */
+    .vip     { background-color: #ffbe0b; color: #000; } /* ₹400 */
+    
+    .selected {
+      background-color: #06d6a0 !important;
+      color: #000;
+      font-weight: bold;
+    }
+
+    .occupied {
+      background-color: #4a4e69;
+      color: #888;
+      cursor: not-allowed;
+    }
+
+    /* Summary Box */
+    .summary {
+      background: #16213e;
+      padding: 15px 30px;
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    button {
+      margin-top: 10px;
+      padding: 10px 20px;
+      background-color: #06d6a0;
+      border: none;
+      border-radius: 5px;
+      font-weight: bold;
+      cursor: pointer;
+      color: #000;
+    }
+
+    button:hover {
+      background-color: #05b384;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>Cinema Seat Booking</h2>
+
+  <!-- Legend -->
+  <div class="legend">
+    <div class="legend-item"><div class="seat-sample regular"></div> Regular (₹150)</div>
+    <div class="legend-item"><div class="seat-sample premium"></div> Premium (₹250)</div>
+    <div class="legend-item"><div class="seat-sample vip"></div> VIP (₹400)</div>
+    <div class="legend-item"><div class="seat-sample selected"></div> Selected</div>
+    <div class="legend-item"><div class="seat-sample occupied"></div> Occupied</div>
+  </div>
+
+  <div class="screen">SCREEN THIS WAY</div>
+
+  <!-- Dynamically Generated Matrix Container -->
+  <div id="seat-matrix"></div>
+
+  <!-- Booking Summary -->
+  <div class="summary">
+    <p>Selected Seats: <span id="selected-seats">None</span></p>
+    <p>Total Price: ₹<span id="total-price">0</span></p>
+    <button id="book-btn">Confirm Booking</button>
+  </div>
+
+  <script>
+    const seatMatrix = document.getElementById('seat-matrix');
+    const selectedSeatsEl = document.getElementById('selected-seats');
+    const totalPriceEl = document.getElementById('total-price');
+    const bookBtn = document.getElementById('book-btn');
+
+    // Configuration for rows, columns, and price tiers
+    const rows = ['A', 'B', 'C', 'D', 'E', 'F'];
+    const cols = 8;
+    
+    // Pre-booked seats simulation
+    const occupiedSeats = ['A3', 'A4', 'C5', 'D2', 'E6', 'E7', 'F1'];
+
+    // Function to determine price tier based on row
+    function getTierInfo(row) {
+      if (row === 'A' || row === 'B') return { tier: 'regular', price: 150 };
+      if (row === 'C' || row === 'D') return { tier: 'premium', price: 250 };
+      return { tier: 'vip', price: 400 };
+    }
+
+    // 1. Dynamically generate the Seat Matrix using DOM Manipulation
+    function generateSeats() {
+      rows.forEach(row => {
+        const rowDiv = document.createElement('div');
+        rowDiv.classList.add('row');
+
+        // Row Label (A, B, C...)
+        const rowLabel = document.createElement('div');
+        rowLabel.classList.add('row-label');
+        rowLabel.textContent = row;
+        rowDiv.appendChild(rowLabel);
+
+        const { tier, price } = getTierInfo(row);
+
+        for (let col = 1; col <= cols; col++) {
+          const seatId = `${row}${col}`;
+          const seatDiv = document.createElement('div');
+          
+          seatDiv.classList.add('seat', tier);
+          seatDiv.textContent = col;
+          seatDiv.dataset.seatId = seatId;
+          seatDiv.dataset.price = price;
+
+          // Block seat if already occupied
+          if (occupiedSeats.includes(seatId)) {
+            seatDiv.classList.add('occupied');
+          } else {
+            // Add click event for available seats
+            seatDiv.addEventListener('click', () => toggleSeatSelection(seatDiv));
+          }
+
+          rowDiv.appendChild(seatDiv);
+        }
+
+        seatMatrix.appendChild(rowDiv);
+      });
+    }
+
+    // 2. Handle Seat Selection & Dynamic Price Calculation
+    function toggleSeatSelection(seatElement) {
+      seatElement.classList.toggle('selected');
+      updateSummary();
+    }
+
+    function updateSummary() {
+      const selectedElements = document.querySelectorAll('.seat.selected');
+      
+      const seatNames = [];
+      let totalCost = 0;
+
+      selectedElements.forEach(seat => {
+        seatNames.push(seat.dataset.seatId);
+        totalCost += parseInt(seat.dataset.price);
+      });
+
+      selectedSeatsEl.textContent = seatNames.length > 0 ? seatNames.join(', ') : 'None';
+      totalPriceEl.textContent = totalCost;
+    }
+
+    // 3. Confirm Booking (Marks selected seats as occupied)
+    bookBtn.addEventListener('click', () => {
+      const selectedElements = document.querySelectorAll('.seat.selected');
+      
+      if (selectedElements.length === 0) {
+        alert('Please select at least one seat.');
+        return;
+      }
+
+      selectedElements.forEach(seat => {
+        seat.classList.remove('selected');
+        seat.classList.add('occupied');
+        // Clone node to remove existing click event listener
+        const newSeat = seat.cloneNode(true);
+        seat.parentNode.replaceChild(newSeat, seat);
+      });
+
+      alert(`Booking Confirmed! Total paid: ₹${totalPriceEl.textContent}`);
+      updateSummary();
+    });
+
+    // Initialize the matrix
+    generateSeats();
+  </script>
+</body>
+</html>
